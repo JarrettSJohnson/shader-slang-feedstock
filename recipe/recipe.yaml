@@ -35,7 +35,9 @@ requirements:
     - lua >=5.4.7,<5.5
     - miniz >=3.1.1
     - spirv-headers >=1.4.363.0
-    - unordered_dense >=4.8.1
+    # 5.x instantiates the hasher eagerly, which breaks slang's Dictionary on
+    # MSVC (static_assert in slang-hash.h); upstream vendors a 4.x release.
+    - unordered_dense >=4.8.1,<5
   ignore_run_exports:
     from_package:
       - lua
