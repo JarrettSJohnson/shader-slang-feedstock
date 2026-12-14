@@ -1,7 +1,7 @@
 schema_version: 1
 
 context:
-  version: "2026.17"
+  version: "2026.24"
 
 package:
   name: shader-slang
@@ -9,14 +9,11 @@ package:
 
 source:
   - url: https://github.com/shader-slang/slang/archive/refs/tags/v${{ version }}.tar.gz
-    sha256: 95a492e91e1531ed90fdb51f38fcf08358e22c297b00a88ce3c66d7b3646c22d
+    sha256: 1339bf69cf4b7c2ec60f611911ba08e60aaa429e90d3da49c736acc24aa16b69
     target_directory: shader-slang
     patches:
-      - 0001-add-public-latest-capability-aliases.patch
-      - 0002-use-system-fast-float.patch
-      - 0003-use-system-lua.patch
-      - 0004-use-system-lz4-from-pkg-config.patch
-      - 0005-use-system-cmark.patch
+      - 0001-use-system-fast-float.patch
+      - 0002-use-system-cmark.patch
 
 build:
   number: 0
@@ -26,7 +23,7 @@ requirements:
     - cmake
     - ninja
     - if: unix
-      then: pkg-config
+      then: pkgconf
     - ${{ compiler('c') }}
     - ${{ compiler('cxx') }}
     - ${{ stdlib('c') }}
@@ -37,7 +34,7 @@ requirements:
     - lz4-c >=1.10.0
     - lua >=5.4.7,<5.5
     - miniz >=3.1.1
-    - spirv-headers >=1.4.350.1
+    - spirv-headers >=1.4.363.0
     - unordered_dense >=4.8.1
   ignore_run_exports:
     from_package:

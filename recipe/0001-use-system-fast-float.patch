@@ -1,15 +1,21 @@
-From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From 4a33629841108cd177b05f51bfb740b79e0c3cce Mon Sep 17 00:00:00 2001
 From: Jarrett Johnson <jarrett.johnson@schrodinger.com>
-Date: Sat, 25 Jul 2026 16:30:00 -0700
+Date: Mon, 14 Dec 2026 12:51:10 -0500
 Subject: [PATCH] Add support for a system fast_float package
 
+---
+ CMakeLists.txt          | 10 ++++++++++
+ external/CMakeLists.txt | 44 +++++++++++++++++++++--------------------
+ 2 files changed, 33 insertions(+), 21 deletions(-)
+
 diff --git a/CMakeLists.txt b/CMakeLists.txt
+index 69dd217..795bbe0 100644
 --- a/CMakeLists.txt
 +++ b/CMakeLists.txt
-@@ -182,6 +182,11 @@ option(SLANG_ENABLE_REPLAYER "Enable slang-replay tool" ON)
- 
+@@ -254,6 +254,11 @@ endif()
  advanced_option(SLANG_USE_SYSTEM_MINIZ "Build using system Miniz library" OFF)
  advanced_option(SLANG_USE_SYSTEM_LZ4 "Build using system LZ4 library" OFF)
+ advanced_option(SLANG_USE_SYSTEM_LUA "Build slang-fiddle using system Lua" OFF)
 +advanced_option(
 +    SLANG_USE_SYSTEM_FAST_FLOAT
 +    "Build using system fast_float library"
@@ -18,7 +24,7 @@ diff --git a/CMakeLists.txt b/CMakeLists.txt
  advanced_option(
      SLANG_USE_SYSTEM_VULKAN_HEADERS
      "Build using system Vulkan headers"
-@@ -539,6 +544,11 @@ advanced_option(
+@@ -627,6 +632,11 @@ endif()
  
  find_package(Threads REQUIRED)
  
@@ -31,6 +37,7 @@ diff --git a/CMakeLists.txt b/CMakeLists.txt
      find_package(unordered_dense CONFIG QUIET)
  endif()
 diff --git a/external/CMakeLists.txt b/external/CMakeLists.txt
+index 32dde6f..d26403e 100644
 --- a/external/CMakeLists.txt
 +++ b/external/CMakeLists.txt
 @@ -184,30 +184,32 @@ target_include_directories(
@@ -43,6 +50,16 @@ diff --git a/external/CMakeLists.txt b/external/CMakeLists.txt
 -else()
 -    set(_fast_float_include
 -        "${SLANG_OVERRIDE_FAST_FLOAT_PATH}/fast_float/include"
+-    )
+-    # The add_subdirectory-based overrides fail at configure time on a bad path
+-    # because CMake errors on a missing source directory. A header-only override
+-    # is just an include-dir string, so validate the user-supplied path here to
+-    # fail loudly at configure time rather than as an opaque "header not found"
+-    # compile error later.
+-    if(NOT EXISTS "${_fast_float_include}")
+-        message(
+-            FATAL_ERROR
+-            "SLANG_OVERRIDE_FAST_FLOAT_PATH is set to '${SLANG_OVERRIDE_FAST_FLOAT_PATH}' but '${_fast_float_include}' does not exist"
 +if(NOT SLANG_USE_SYSTEM_FAST_FLOAT)
 +    add_library(fast_float INTERFACE)
 +    if(NOT SLANG_OVERRIDE_FAST_FLOAT_PATH)
@@ -50,7 +67,7 @@ diff --git a/external/CMakeLists.txt b/external/CMakeLists.txt
 +    else()
 +        set(_fast_float_include
 +            "${SLANG_OVERRIDE_FAST_FLOAT_PATH}/fast_float/include"
-+        )
+         )
 +        # The add_subdirectory-based overrides fail at configure time on a bad path
 +        # because CMake errors on a missing source directory. A header-only override
 +        # is just an include-dir string, so validate the user-supplied path here to
@@ -62,23 +79,12 @@ diff --git a/external/CMakeLists.txt b/external/CMakeLists.txt
 +                "SLANG_OVERRIDE_FAST_FLOAT_PATH is set to '${SLANG_OVERRIDE_FAST_FLOAT_PATH}' but '${_fast_float_include}' does not exist"
 +            )
 +        endif()
-+    endif()
+     endif()
 +    target_include_directories(
 +        fast_float
 +        ${system}
 +        INTERFACE "${_fast_float_include}"
-     )
--    # The add_subdirectory-based overrides fail at configure time on a bad path
--    # because CMake errors on a missing source directory. A header-only override
--    # is just an include-dir string, so validate the user-supplied path here to
--    # fail loudly at configure time rather than as an opaque "header not found"
--    # compile error later.
--    if(NOT EXISTS "${_fast_float_include}")
--        message(
--            FATAL_ERROR
--            "SLANG_OVERRIDE_FAST_FLOAT_PATH is set to '${SLANG_OVERRIDE_FAST_FLOAT_PATH}' but '${_fast_float_include}' does not exist"
--        )
--    endif()
++    )
  endif()
 -target_include_directories(
 -    fast_float
@@ -86,7 +92,5 @@ diff --git a/external/CMakeLists.txt b/external/CMakeLists.txt
 -    INTERFACE "${_fast_float_include}"
 -)
  
- # Slang and SPIRV-Tools share one mimalloc target. Resolve the checkout before either consumer is
- # configured so slang-compiler can use mimalloc even when SPIRV-Tools is disabled or provided by
--- 
-2.50.1
+ # Slang and SPIRV-Tools share one mimalloc target. Resolve the checkout and the shared mimalloc
+ # build options before either consumer is configured so slang-compiler can use mimalloc even when
