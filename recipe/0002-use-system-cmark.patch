@@ -1,26 +1,26 @@
-From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From 1ae86870cf52b2c6dcfafbcbe452f86b7437c8bf Mon Sep 17 00:00:00 2001
 From: Jarrett Johnson <jarrett.johnson@schrodinger.com>
-Date: Sat, 25 Jul 2026 00:00:00 +0000
+Date: Mon, 14 Dec 2026 12:51:32 -0500
 Subject: [PATCH] Add support for a system cmark-gfm library
 
 ---
- CMakeLists.txt          | 21 +++++++++++++++++++++
+ CMakeLists.txt          | 23 ++++++++++++++++++++++-
  external/CMakeLists.txt | 36 +++++++++++++++++++-----------------
- 2 files changed, 40 insertions(+), 17 deletions(-)
+ 2 files changed, 41 insertions(+), 18 deletions(-)
 
 diff --git a/CMakeLists.txt b/CMakeLists.txt
-index 8af484efe..8167fe8bf 100644
+index 795bbe0..e4ebf94 100644
 --- a/CMakeLists.txt
 +++ b/CMakeLists.txt
-@@ -183,6 +183,7 @@ option(SLANG_ENABLE_REPLAYER "Enable slang-replay tool" ON)
- 
+@@ -254,6 +254,7 @@ endif()
  advanced_option(SLANG_USE_SYSTEM_MINIZ "Build using system Miniz library" OFF)
  advanced_option(SLANG_USE_SYSTEM_LZ4 "Build using system LZ4 library" OFF)
+ advanced_option(SLANG_USE_SYSTEM_LUA "Build slang-fiddle using system Lua" OFF)
 +advanced_option(SLANG_USE_SYSTEM_CMARK "Build using system cmark-gfm library" OFF)
  advanced_option(
      SLANG_USE_SYSTEM_FAST_FLOAT
      "Build using system fast_float library"
-@@ -585,6 +586,26 @@ if(${SLANG_USE_SYSTEM_LZ4})
+@@ -668,6 +669,26 @@ if(${SLANG_USE_SYSTEM_LZ4})
      endif()
  endif()
  
@@ -47,8 +47,17 @@ index 8af484efe..8167fe8bf 100644
  if(${SLANG_USE_SYSTEM_VULKAN_HEADERS})
      find_package(VulkanHeaders REQUIRED)
  endif()
+@@ -814,7 +835,7 @@ install(
+ # submodule -- not a system copy or an override path -- is the source we build
+ # against; a missing notice file then fails the install loudly rather than
+ # silently shipping a non-compliant package.
+-if(NOT SLANG_OVERRIDE_CMARK_PATH)
++if(NOT SLANG_USE_SYSTEM_CMARK AND NOT SLANG_OVERRIDE_CMARK_PATH)
+     install(
+         FILES "${slang_SOURCE_DIR}/external/cmark/COPYING"
+         DESTINATION third-party-notices
 diff --git a/external/CMakeLists.txt b/external/CMakeLists.txt
-index 64f731d18..4d49961d7 100644
+index d26403e..79ef159 100644
 --- a/external/CMakeLists.txt
 +++ b/external/CMakeLists.txt
 @@ -123,24 +123,26 @@ if(NOT ${SLANG_USE_SYSTEM_LZ4})
@@ -95,5 +104,3 @@ index 64f731d18..4d49961d7 100644
  
  # Vulkan headers
  if(NOT TARGET Vulkan::Headers)
--- 
-2.50.1
