@@ -1,0 +1,56 @@
+From 9a3c02868896672c92787f22f21f24418bedc732 Mon Sep 17 00:00:00 2001
+From: Jarrett Johnson <jarrett.johnson@schrodinger.com>
+Date: Mon, 14 Dec 2026 13:58:15 -0500
+Subject: [PATCH] Give nested hash keys an explicit HashCode64 return type
+
+SLANG_COMPONENTWISE_HASHABLE_* and SpvInstKey declared `auto getHashCode()`.
+These types are used as Dictionary keys inside classes that are still
+being defined, where the deduced return type is not known yet.
+unordered_dense 5.x evaluates the hasher in a static constexpr member
+when the table class is instantiated, so MSVC sees HasSlangHash<T> as
+false and fails with "No hash implementation found for this type".
+An explicit return type makes getHashCode() usable at that point.
+---
+ source/core/slang-hash.h                   | 12 ++++++------
+ source/slang/emission/slang-emit-spirv.cpp |  2 +-
+ 2 files changed, 7 insertions(+), 7 deletions(-)
+
+diff --git a/source/core/slang-hash.h b/source/core/slang-hash.h
+index dfc4f30..e5a229f 100644
+--- a/source/core/slang-hash.h
++++ b/source/core/slang-hash.h
+@@ -160,15 +160,15 @@ HashCode64 hashObjectBytes(const T& t)
+         return ::Slang::hashObjectBytes(*this);   \
+     }
+ 
+-#define SLANG_COMPONENTWISE_HASHABLE_1 \
+-    auto getHashCode() const           \
+-    {                                  \
+-        const auto& [m1] = *this;      \
+-        return Slang::getHashCode(m1); \
++#define SLANG_COMPONENTWISE_HASHABLE_1     \
++    ::Slang::HashCode64 getHashCode() const \
++    {                                       \
++        const auto& [m1] = *this;           \
++        return Slang::getHashCode(m1);      \
+     }
+ 
+ #define SLANG_COMPONENTWISE_HASHABLE_2                                          \
+-    auto getHashCode() const                                                    \
++    ::Slang::HashCode64 getHashCode() const                                     \
+     {                                                                           \
+         const auto& [m1, m2] = *this;                                           \
+         return combineHash(::Slang::getHashCode(m1), ::Slang::getHashCode(m2)); \
+diff --git a/source/slang/emission/slang-emit-spirv.cpp b/source/slang/emission/slang-emit-spirv.cpp
+index bf9b106..c5c3664 100644
+--- a/source/slang/emission/slang-emit-spirv.cpp
++++ b/source/slang/emission/slang-emit-spirv.cpp
+@@ -1942,7 +1942,7 @@ struct SPIRVEmitContext : public SourceEmitterBase, public SPIRVEmitSharedContex
+             return instWords == other.instWords && extraKeyData == other.extraKeyData;
+         }
+         const static bool kHasUniformHash = true;
+-        auto getHashCode() const
++        HashCode64 getHashCode() const
+         {
+             const auto instWordsHash = Slang::getHashCode(
+                 reinterpret_cast<const char*>(instWords.getBuffer()),
